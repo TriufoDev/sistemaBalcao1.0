@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Balcão - Controle de Vendas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root{
+      /* Tema Bem-Estar (Light) */
+      --bg: #f0f9ff;
+      --panel: #ffffff;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --brand: #0ea5e9;
+      --brand-hover: #0284c7;
+      --input-bg: #f8fafc;
+      --shadow-color: rgba(0,0,0,0.1);
+    }
+    html.dark :root {
+      /* Tema Dark */
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --brand: #38bdf8;
+      --brand-hover: #7dd3fc;
+      --input-bg: #020617;
+      --shadow-color: rgba(0,0,0,0.4);
+    }
+    
+    body{ background-color: var(--bg); color: var(--text-main); transition: background-color 0.3s, color 0.3s; font-family: 'Inter', sans-serif; }
+    
+    /* Overrides para compatibilidade com classes Tailwind existentes */
+    .bg-white{ background-color: var(--panel) !important; color: var(--text-main); border-color: var(--border); }
+    .bg-slate-50{ background-color: var(--bg) !important; }
+    .text-slate-600, .text-slate-500, .text-slate-700{ color: var(--text-muted) !important; }
+    .border{ border-color: var(--border) !important; }
+    
+    /* Inputs Modernos */
+    input, select, textarea{ 
+      background-color: var(--input-bg) !important; 
+      border-color: var(--border) !important; 
+      color: var(--text-main) !important; 
+      transition: all 0.2s ease;
+    }
+    input:focus, select:focus, textarea:focus{ 
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.25); 
+      border-color: var(--brand) !important; 
+      outline: none; 
+    }
+    
+    button{ transition: transform .12s ease, box-shadow .12s ease; }
+    button:hover{ transform: translateY(-1px); box-shadow: 0 4px 12px var(--shadow-color); }
+    
+    /* Botão IA */
+    .btn-ai { background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899); color: white; border: none; font-weight: 600; }
+    .btn-ai:hover { box-shadow: 0 0 15px rgba(168, 85, 247, 0.5); }
+
+    mark{ background: rgba(249,115,22,0.15); color: #ffd3c0; padding:0 .15rem; border-radius: .15rem; }
+    /* suggestions */
+    #search-suggestions{ border-color: var(--border); background: var(--panel); color: var(--text-main); }
+    .sugg-item:hover{ background: var(--bg) !important; }
+    /* table header */
+    thead th{ color:var(--text-muted); border-bottom: 2px solid var(--border); background: var(--bg); }
+    tbody tr{ transition: background .15s ease, transform .12s ease; }
+    tbody tr:hover{ background: rgba(14, 165, 233, 0.1); transform: translateX(2px); }
+    /* parallax header */
+    #top-header{ background: var(--panel); border-bottom: 1px solid var(--border); }
+    /* scroll animations */
+    .fade-in-on-scroll{ opacity:0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+    .in-view{ opacity:1; transform: translateY(0); }
+    html{ scroll-behavior: smooth; }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+  <div class="max-w-7xl mx-auto p-4">
+    <!-- Top bar: Fabricante | Código | Cliente | Preço | Empresa -->
+    <header id="top-header" class="bg-white rounded shadow p-3 mb-3 flex gap-3 items-center fade-in-on-scroll">
+      <div class="w-56">
+        <label class="text-xs text-slate-600">Fabricante</label>
+        <select id="top-manufacturer" class="w-full mt-1 px-2 py-2 border rounded bg-white"></select>
+      </div>
+
+      <div class="w-48">
+        <label class="text-xs text-slate-600">Código</label>
+        <input id="top-code" class="w-full mt-1 px-2 py-2 border rounded bg-white" />
+      </div>
+
+      <div class="flex-1">
+        <label class="text-xs text-slate-600">Cliente</label>
+        <input id="top-client" class="w-full mt-1 px-3 py-2 border rounded bg-white" placeholder="N ome do cliente" />
+      </div>
+
+      <div class="w-40">
+        <label class="text-xs text-slate-600">Preço</label>
+        <select id="top-price" class="w-full mt-1 px-2 py-2 border rounded bg-white"><option>LISTA A</option></select>
+      </div>
+
+      <div class="w-48">
+        <label class="text-xs text-slate-600">Empresa</label>
+        <select id="top-company" class="w-full mt-1 px-2 py-2 border rounded bg-white"><option>2 - JLO A</option></select>
+      </div>
+
+      <div class="w-28 text-right">
+        <img src="" id="brand-logo" alt="logo" class="h-10 w-10 object-contain" />
+      </div>
+      
+      <button id="theme-toggle" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Alternar Tema">
+        <span class="block dark:hidden text-xl">🌙</span>
+        <span class="hidden dark:block text-xl">☀️</span>
+      </button>
+    </header>
+
+    <!-- Main layout: left filters | center table & details | right actions -->
+    <div class="grid grid-cols-12 gap-4">
+      <!-- LEFT: vertical filters -->
+      <aside class="col-span-12 lg:col-span-2 bg-white rounded shadow p-3 space-y-3">
+        <div class="text-sm font-medium">Tipo de Veículo</div>
+        <select id="f-type" class="w-full px-2 py-1 border rounded"></select>
+
+        <div class="text-sm font-medium">Montadora</div>
+        <select id="f-make" class="w-full px-2 py-1 border rounded"></select>
+
+        <div class="text-sm font-medium">Veículo</div>
+        <div class="h-44 overflow-auto border rounded">
+          <ul id="vehicle-list" class="text-sm"></ul>
+        </div>
+
+        <div class="text-sm font-medium">Modelo</div>
+        <div class="h-32 overflow-auto border rounded">
+          <ul id="model-list" class="text-sm"></ul>
+        </div>
+
+        <div class="text-sm font-medium">Ano</div>
+        <input id="f-year" class="w-full px-2 py-1 border rounded" />
+      </aside>
+
+      <!-- CENTER: search + table + tabs + description -->
+      <main class="col-span-12 lg:col-span-7 space-y-3">
+        <div class="bg-white rounded shadow p-3">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="relative flex-1">
+              <input id="search-input" class="w-full px-3 py-2 border rounded" placeholder="Pesquisar produtos ou serviços" autocomplete="off" />
+              <div id="search-suggestions" class="absolute left-0 right-0 mt-1 bg-white border rounded max-h-56 overflow-auto hidden z-40"></div>
+            </div>
+            <button id="btn-ai-assist" class="px-3 py-2 btn-ai rounded flex items-center gap-2" title="Consultar com IA">✨ IA</button>
+            <button id="btn-load-sample" title="Carregar amostra de peças" class="px-2 py-1 ml-2 text-sm border rounded">Amostra</button>
+            <button id="search-btn" class="px-3 py-2 bg-sky-600 text-white rounded hover:bg-sky-700">Pesquisar</button>
+            <button id="photos-btn" class="px-3 py-2 border rounded">FOTOS (F5)</button>
+            <button id="details-btn" class="px-3 py-2 border rounded">DETALHES (F6)</button>
+          </div>
+
+          <div class="overflow-auto h-56 border rounded">
+            <table class="min-w-full text-sm text-left divide-y">
+              <thead class="bg-slate-50">
+                <tr>
+                  <th class="px-2 py-2">Código</th>
+                  <th class="px-2 py-2">Descrição</th>
+                  <th class="px-2 py-2">Localização</th>
+                  <th class="px-2 py-2">Un</th>
+                  <th class="px-2 py-2">Cód. Fabr.</th>
+                  <th class="px-2 py-2">Fabricante</th>
+                  <th class="px-2 py-2">Qtd.</th>
+                  <th class="px-2 py-2">Valor</th>
+                </tr>
+              </thead>
+              <tbody id="balcao-tbody" class="bg-white divide-y"></tbody>
+            </table>
+          </div>
+          <div id="pagination-controls" class="mt-2 flex items-center justify-between text-sm"></div>
+
+          <div class="mt-2 text-xs text-slate-500">Dica: selecione uma linha para ver informações detalhadas abaixo.</div>
+        </div>
+
+        <!-- tabs: informações do item / cliente -->
+        <div class="bg-white rounded shadow p-3">
+          <div class="flex gap-2 mb-2">
+            <button class="px-3 py-1 bg-slate-100 rounded text-sm">Informações do Item</button>
+            <button class="px-3 py-1 text-sm">Informações do Cliente</button>
+          </div>
+          <div id="info-panel" class="h-36 border rounded p-2 text-sm text-slate-700">Nenhum item selecionado.</div>
+        </div>
+
+        <!-- descrição e listagem final (rodapé) -->
+        <div class="bg-white rounded shadow p-3">
+          <div class="text-sm text-slate-600 mb-2">Descrição</div>
+          <div class="h-28 border rounded"></div>
+        </div>
+      </main>
+
+      <!-- RIGHT: tipo de pesquisa, foto, ações e valores -->
+      <aside class="col-span-12 lg:col-span-3 space-y-3">
+        <div class="bg-white rounded shadow p-3">
+          <div class="text-sm font-medium">Tipo de Pesquisa</div>
+            <select id="right-search-type" class="w-full px-2 py-1 border rounded mt-1">
+              <option value="word">PALAVRA INTEIRA (F1)</option>
+              <option value="partial">PARTE DA PALAVRA (F2)</option>
+              <option value="sku">CÓDIGO (F3)</option>
+              <option value="manu">CÓD FABRICANTE (F4)</option>
+              <option value="manu_similar">CÓD FAB SIMILAR (F5)</option>
+            </select>
+          <div class="mt-3 border rounded h-40 flex items-center justify-center text-slate-400">Foto</div>
+        </div>
+
+        <div class="bg-white rounded shadow p-3">
+          <div class="text-sm font-semibold mb-2">Ações</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="act-confirm" class="px-2 py-2 bg-emerald-500 text-white rounded">Confirmar (F7)</button>
+            <button id="act-quote" class="px-2 py-2 bg-slate-200 rounded">Orçar</button>
+            <button id="act-save" class="px-2 py-2 bg-sky-500 text-white rounded">Salvar Orç.</button>
+            <button id="act-clear" class="px-2 py-2 bg-rose-100 rounded">Limpar (F10)</button>
+            <button id="act-orders" class="px-2 py-2 bg-slate-200 rounded">Pedidos</button>
+            <button id="act-schedule" class="px-2 py-2 bg-slate-200 rounded">Agendar</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded shadow p-3 text-sm">
+          <div class="mb-2">Valores</div>
+          <div class="flex justify-between"><div>Valor de Desconto</div><div id="val-discount" class="text-slate-700 font-semibold">R$ 0,00</div></div>
+          <div class="mt-3 flex justify-between"><div>Valor Total</div><div id="val-total" class="text-2xl text-rose-600 font-bold">R$ 0,00</div></div>
+        </div>
+      </aside>
+    </div>
+
+    <div id="toasts" class="fixed bottom-6 right-6 flex flex-col gap-2 z-50"></div>
+  </div>
+  
+  <!-- Modal: Incluir / Editar Item -->
+  <div id="item-modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-60">
+    <div class="bg-white rounded shadow-lg w-full max-w-4xl p-4 grid grid-cols-12 gap-4">
+      <!-- left: valores -->
+      <div class="col-span-12 lg:col-span-6 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-sm text-slate-500">Preço Varejo</div>
+            <div id="item-price-retail" class="text-2xl font-bold text-emerald-600">R$ 0,00</div>
+          </div>
+          <div>
+            <div class="text-sm text-slate-500">Preço Atacado</div>
+            <div id="item-price-wholesale" class="text-lg font-semibold text-sky-600">INDISPONÍVEL</div>
+          </div>
+          <div>
+            <div class="text-sm text-slate-500">Qtd. Atacado</div>
+            <input id="item-qty-wh" class="w-20 px-2 py-1 border rounded" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-sm text-slate-600">Quantidade</label>
+            <div class="flex items-center gap-2 mt-1">
+              <input id="item-qty" type="number" min="0" value="1" class="w-24 px-2 py-1 border rounded text-right" />
+              <div class="text-sm text-slate-500">(UN)</div>
+            </div>
+          </div>
+          <div>
+            <label class="text-sm text-slate-600">Quantidade (decimal)</label>
+            <input id="item-qty-dec" class="w-full px-2 py-1 border rounded" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-sm text-slate-600">Desconto (%)</label>
+            <input id="item-discount-pct" class="w-full px-2 py-1 border rounded text-right" value="0" />
+          </div>
+          <div>
+            <label class="text-sm text-slate-600">Desconto (R$)</label>
+            <input id="item-discount-amt" class="w-full px-2 py-1 border rounded text-right" value="0" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-sm text-slate-600">Acréscimo (R$)</label>
+            <input id="item-extra" class="w-full px-2 py-1 border rounded text-right" value="0" />
+          </div>
+          <div>
+            <label class="text-sm text-slate-600">Total</label>
+            <input id="item-total" class="w-full px-2 py-1 border rounded text-right font-semibold" readonly />
+          </div>
+        </div>
+
+        <div class="mt-2">
+          <label class="text-sm text-slate-600">Placa / Prefixo</label>
+          <div class="flex gap-2 mt-1"><select id="item-plate-type" class="px-2 py-1 border rounded"><option>PLACA</option></select><input id="item-plate" class="flex-1 px-2 py-1 border rounded" /></div>
+        </div>
+
+        <div class="mt-2">
+          <label class="text-sm text-slate-600">Informações</label>
+          <textarea id="item-info" class="w-full h-16 border rounded p-2"></textarea>
+        </div>
+
+        <div class="flex gap-3 mt-2">
+          <button id="item-save" class="px-4 py-2 bg-emerald-600 text-white rounded">Salvar</button>
+          <button id="item-cancel" class="px-4 py-2 border rounded">Cancelar</button>
+        </div>
+      </div>
+
+      <!-- right: prestador / saldo -->
+      <div class="col-span-12 lg:col-span-6 space-y-3">
+        <div class="text-sm font-medium">Dados do Prestador</div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-slate-600">Início</label>
+            <input id="prov-start-date" type="date" class="w-full px-2 py-1 border rounded" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-600">Hora</label>
+            <input id="prov-start-time" type="time" class="w-full px-2 py-1 border rounded" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-600">Término</label>
+            <input id="prov-end-date" type="date" class="w-full px-2 py-1 border rounded" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-600">Hora</label>
+            <input id="prov-end-time" type="time" class="w-full px-2 py-1 border rounded" />
+          </div>
+        </div>
+
+        <div class="mt-2">
+          <label class="text-sm text-slate-600">Prestador / Serviço</label>
+          <div class="flex gap-2 mt-1"><input id="prov-name" class="flex-1 px-2 py-1 border rounded" /><input id="prov-value" class="w-36 px-2 py-1 border rounded text-right" placeholder="0,00" /></div>
+          <div class="mt-2 grid grid-cols-3 gap-2">
+            <button id="prov-add" class="px-2 py-1 bg-sky-500 text-white rounded">+</button>
+            <button id="prov-edit" class="px-2 py-1 border rounded">✎</button>
+            <button id="prov-remove" class="px-2 py-1 bg-rose-100 rounded">✖</button>
+          </div>
+        </div>
+
+        <div class="mt-2 border rounded h-36 overflow-auto">
+          <table class="min-w-full text-sm">
+            <thead class="bg-slate-50"><tr><th class="px-2 py-1">Prestador</th><th class="px-2 py-1">Início</th><th class="px-2 py-1">Término</th><th class="px-2 py-1 text-right">Valor</th></tr></thead>
+            <tbody id="prov-list"></tbody>
+          </table>
+        </div>
+
+        <div class="mt-3 text-right text-2xl font-extrabold text-emerald-600">Saldo <span id="item-modal-saldo">R$ 0,00</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <link rel="stylesheet" href="css/theme.css">
+  <script src="js/ui_common.js"></script>
+  <script src="js/balcao.js"></script>
+  <script>
+    // Lógica do Modo Dark
+    const themeToggle = document.getElementById('theme-toggle');
+    const html = document.documentElement;
+    if (localStorage.getItem('theme') === 'dark') {
+      html.classList.add('dark');
+    }
+    themeToggle.addEventListener('click', () => {
+      html.classList.toggle('dark');
+      localStorage.setItem('theme', html.classList.contains('dark') ? 'dark' : 'light');
+    });
+  </script>
+</body>
+</html>

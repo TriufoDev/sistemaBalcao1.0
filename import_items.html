@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Importar Itens - Controle de Estoque</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen p-6">
+  <div class="max-w-4xl mx-auto">
+    <h1 class="text-xl font-bold mb-3">Importar Itens Rápido</h1>
+    <p class="text-sm text-slate-600 mb-4">Cole as linhas (copiadas da tela) abaixo e clique em <strong>Pré-visualizar</strong>. O parser tentará extrair SKU, descrição, unidade, código fabricante, fabricante, quantidade e preço.</p>
+
+    <textarea id="paste-area" class="w-full h-48 p-2 border rounded" placeholder="Cole aqui as linhas..."></textarea>
+    <div class="flex gap-2 mt-3">
+      <button id="btn-preview" class="px-3 py-2 bg-sky-600 text-white rounded">Pré-visualizar</button>
+      <button id="btn-add" class="px-3 py-2 bg-emerald-600 text-white rounded">Adicionar ao estoque</button>
+      <button id="btn-clear" class="px-3 py-2 border rounded">Limpar</button>
+      <input id="file-xls" type="file" accept=".xls,.xlsx" class="ml-2" />
+      <input id="file-txt" type="file" accept="text/*,.txt" class="ml-2" />
+      <button id="btn-import-xls" class="px-3 py-2 bg-indigo-600 text-white rounded">Importar XLS/XLSX</button>
+      <button id="btn-import-txt" class="px-3 py-2 bg-orange-600 text-white rounded">Importar TXT</button>
+    </div>
+
+    <div id="preview" class="mt-4 bg-white rounded shadow p-3 hidden">
+      <h2 class="font-semibold mb-2">Pré-visualização</h2>
+      <div class="overflow-auto max-h-64 border rounded">
+        <table class="min-w-full text-sm text-left divide-y" id="preview-table">
+          <thead class="bg-slate-50"><tr><th class="px-2 py-1">SKU</th><th class="px-2 py-1">Descrição</th><th class="px-2 py-1">UN</th><th class="px-2 py-1">Cód.Fab</th><th class="px-2 py-1">Fabricante</th><th class="px-2 py-1">Qtd</th><th class="px-2 py-1 text-right">Valor</th></tr></thead>
+          <tbody id="preview-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="txt-output" class="mt-4 bg-white rounded shadow p-3 hidden">
+      <h2 class="font-semibold mb-2">JSON Convertido</h2>
+      <textarea id="json-output" class="w-full h-48 p-2 border rounded mb-2" readonly placeholder="JSON aparecerá aqui..."></textarea>
+      <div class="flex gap-2">
+        <a id="btn-download-json" class="px-3 py-2 bg-slate-700 text-white rounded inline-block" href="#">Baixar JSON</a>
+        <button id="btn-load-to-paste" class="px-3 py-2 border rounded">Carregar no campo</button>
+      </div>
+    </div>
+
+    <div id="toasts" class="fixed bottom-6 right-6 flex flex-col gap-2 z-50"></div>
+  </div>
+  <script src="js/import_items.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="css/theme.css">
+  <script src="js/ui_common.js"></script>
+</body>
+</html>

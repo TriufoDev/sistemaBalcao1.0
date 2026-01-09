@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Aplicar importação de peças</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 p-6">
+  <div class="max-w-3xl mx-auto bg-white p-6 rounded shadow">
+    <h1 class="text-xl font-bold mb-4">Aplicar importação de peças</h1>
+    <p class="mb-2">Este utilitário grava o arquivo <strong>inventory_import.json</strong> no <code>localStorage</code> do navegador (chave <code>inventory_v1</code>).</p>
+    <p class="mb-4">Observação: para funcionar localmente, abra esta página via um servidor (ex.: <code>python -m http.server</code> no diretório do projeto) e então clique em <em>Aplicar</em>.</p>
+    <div id="status" class="mb-4 text-sm text-slate-700">Pronto para aplicar.</div>
+    <div class="flex gap-2">
+      <button id="btn-apply" class="px-4 py-2 bg-emerald-600 text-white rounded">Aplicar importação</button>
+      <button id="btn-preview" class="px-4 py-2 border rounded">Visualizar JSON</button>
+    </div>
+    <pre id="preview" class="mt-4 p-3 bg-slate-100 rounded max-h-80 overflow-auto hidden"></pre>
+  </div>
+
+  <script>
+    // small style include for consistency
+    const link = document.createElement('link'); link.rel='stylesheet'; link.href='css/theme.css'; document.head.appendChild(link);
+    const status = document.getElementById('status');
+    const btn = document.getElementById('btn-apply');
+    const btnPreview = document.getElementById('btn-preview');
+    const preview = document.getElementById('preview');
+    async function loadJson(){
+      try{
+        const res = await fetch('inventory_import.json');
+        if(!res.ok) throw new Error('HTTP ' + res.status);
+        const j = await res.json();
+        return j;
+      }catch(e){
+        status.textContent = 'Falha ao carregar inventory_import.json. Sirva o diretório com um servidor local e tente novamente.\nErro: '+e.message;
+        throw e;
+      }
+    }
+
+    btnPreview.addEventListener('click', async ()=>{
+      try{
+        const j = await loadJson();
+        preview.textContent = JSON.stringify(j.slice(0,200), null, 2);
+        preview.classList.remove('hidden');
+      }catch(e){}
+    });
+
+    btn.addEventListener('click', async ()=>{
+      status.textContent = 'Carregando...';
+      try{
+        const j = await loadJson();
+        localStorage.setItem('inventory_v1', JSON.stringify(j));
+        status.textContent = 'Importação aplicada. Itens gravados: ' + j.length + '. Abra o Balcão e use a busca.';
+        alert('Importação concluída: ' + j.length + ' itens.');
+      }catch(e){ console.error(e); }
+    });
+  </script>
+</body>
+</html>
